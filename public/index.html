@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>CyberAI Guardian</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div class="shell">
+      <!-- ============ LEFT RAIL ============ -->
+      <aside class="rail" id="rail">
+        <div class="brand">
+          <div class="brand-mark">🔥</div>
+          <div>
+            <div class="brand-name">CYBERAI Guardian</div>
+            <div class="brand-sub" id="brandSub">connecting…</div>
+          </div>
+        </div>
+
+        <button class="new-mission" id="newMission">＋ New Mission</button>
+
+        <nav class="rail-nav">
+          <button class="nav-item active" data-view="missions">Mission Control</button>
+          <button class="nav-item" data-view="agents">Agent Fleet</button>
+          <button class="nav-item" data-view="circle">Circle Room</button>
+          <button class="nav-item" data-view="evidence">Evidence Trail</button>
+          <button class="nav-item" data-view="approvals">Approvals <span class="badge" id="approvalBadge">0</span></button>
+        </nav>
+
+        <div class="rail-section">
+          <div class="rail-label">Templates</div>
+          <button class="template" data-template="guarded-soc">🛡️ Guarded SOC sweep</button>
+          <button class="template" data-template="concierge">💬 Cyber concierge</button>
+          <button class="template" data-template="incident">🚨 Incident room</button>
+          <button class="template" data-template="briefing">🎬 Cinematic briefing</button>
+          <button class="template" data-template="hypothesis">🔎 Hypothesis search</button>
+        </div>
+
+        <div class="rail-foot">
+          <div class="conn-dot" id="connDot"></div>
+          <div>
+            <div class="conn-label" id="connLabel">Gateway</div>
+            <div class="conn-sub" id="connSub">—</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ============ MAIN ============ -->
+      <main class="main">
+        <header class="topbar">
+          <div class="view-title" id="viewTitle">Mission Control</div>
+          <div class="topbar-right">
+            <div class="stat" title="Gateway plugins loaded"><span class="stat-k">plugins</span><span class="stat-v" id="statPlugins">—</span></div>
+            <div class="stat" title="Fleet agents"><span class="stat-k">agents</span><span class="stat-v" id="statAgents">—</span></div>
+            <div class="stat" title="OpenClaw version"><span class="stat-k">oc</span><span class="stat-v" id="statVersion">—</span></div>
+            <button class="icon-btn" id="refreshBtn" title="Refresh">⟳</button>
+          </div>
+        </header>
+
+        <!-- MISSION VIEW -->
+        <section class="view" id="view-missions">
+          <div class="hero">
+            <h1>What do you want Guardian to accomplish?</h1>
+            <p class="hero-sub">
+              One sentence. Guardian plans it, routes it to the right specialist agent, runs it under the
+              OpenClaw CYBERAI fleet, and keeps every step auditable.
+            </p>
+
+            <div class="composer">
+              <textarea id="goalInput" rows="3" placeholder="e.g. Triage last night’s Wazuh alerts, explain the top 3 findings, and draft a containment plan for my approval."></textarea>
+              <div class="composer-actions">
+                <div class="chips">
+                  <button class="chip" data-agent="main">main</button>
+                  <button class="chip" data-agent="fast">fast</button>
+                  <button class="chip" data-agent="cyber-orchestrator">cyber-orchestrator</button>
+                  <button class="chip" data-agent="recon-triage">recon-triage</button>
+                  <button class="chip" data-agent="blue-responder">blue-responder</button>
+                  <button class="chip" data-agent="patch-auditor">patch-auditor</button>
+                  <button class="chip" data-agent="threat-intel">threat-intel</button>
+                  <button class="chip" data-agent="st-harnexx">st-harnexx</button>
+                </div>
+                <div class="composer-right">
+                  <select id="agentSelect" class="select">
+                    <option value="main">main (default)</option>
+                    <option value="fast">fast</option>
+                    <option value="cyber-orchestrator">cyber-orchestrator</option>
+                    <option value="recon-triage">recon-triage</option>
+                    <option value="blue-responder">blue-responder</option>
+                    <option value="patch-auditor">patch-auditor</option>
+                    <option value="threat-intel">threat-intel</option>
+                    <option value="st-harnexx">st-harnexx</option>
+                    <option value="defensive">defensive</option>
+                    <option value="offensive">offensive</option>
+                  </select>
+                  <button class="primary" id="runBtn">Run mission</button>
+                </div>
+              </div>
+            </div>
+            <div class="run-status" id="runStatus"></div>
+          </div>
+
+          <div class="cards">
+            <div class="card card-missions">
+              <div class="card-head">Missions <span class="muted" id="missionCount"></span></div>
+              <div class="mission-list" id="missionList"></div>
+            </div>
+
+            <div class="card card-live">
+              <div class="card-head">Live activity <span class="live-dot" id="liveDot"></span></div>
+              <div class="live-feed" id="liveFeed"></div>
+            </div>
+
+            <div class="card card-evidence">
+              <div class="card-head">Evidence trail</div>
+              <div class="evidence-list" id="evidenceList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AGENTS VIEW -->
+        <section class="view hidden" id="view-agents">
+          <div class="panel-head">Specialist fleet</div>
+          <p class="muted pad">Pick a specialist and give it a task. It runs in its own OpenClaw workspace with its own tool policy.</p>
+          <div class="agent-grid" id="agentGrid"></div>
+        </section>
+
+        <!-- CIRCLE VIEW -->
+        <section class="view hidden" id="view-circle">
+          <div class="panel-head">Circle room</div>
+          <p class="muted pad">
+            LiveKit-based room with humans, agent participants, screen share, and one avatar adapter. Not wired in this
+            prototype build — the room shell below is the target UX.
+          </p>
+          <div class="circle-grid">
+            <div class="circle-tile"><div class="circle-avatar">🛡️</div><div class="circle-name">Guardian</div><div class="circle-role">orchestrator</div></div>
+            <div class="circle-tile"><div class="circle-avatar">🧑‍💻</div><div class="circle-name">You</div><div class="circle-role">operator</div></div>
+            <div class="circle-tile empty"><div class="circle-avatar">＋</div><div class="circle-name">Add participant</div><div class="circle-role">agent / human</div></div>
+          </div>
+          <div class="circle-actions">
+            <button class="ghost">Start screen share</button>
+            <button class="ghost">Invite agent</button>
+            <button class="ghost">Start avatar call</button>
+            <button class="ghost">Record evidence</button>
+          </div>
+          <div class="panel-head">Circle transcript / notes</div>
+          <div class="live-feed" id="circleFeed"></div>
+        </section>
+
+        <!-- EVIDENCE VIEW -->
+        <section class="view hidden" id="view-evidence">
+          <div class="panel-head">Auditable evidence trail</div>
+          <p class="muted pad">Live from <code>audit.activity.list</code> on the local Gateway. Metadata only — no secrets.</p>
+          <div class="table-wrap"><table class="audit" id="auditTable"></table></div>
+        </section>
+
+        <!-- APPROVALS VIEW -->
+        <section class="view hidden" id="view-approvals">
+          <div class="panel-head">Approval gates</div>
+          <p class="muted pad">Containment, credential changes, external writes, public actions and irreversible ops require your explicit approval.</p>
+          <div class="approval-list" id="approvalList"></div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
