@@ -80,4 +80,36 @@ export class LiveKitTokens {
       .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     return `${body}.${sig}`;
   }
+
+  /**
+   * Mint an admin token for the LiveKit server's own management API
+   * (ListParticipants and friends). Never handed to a client.
+   */
+  mintAdmin(opts = {}) {
+    const now = Math.floor(Date.now() / 1000);
+    const ttl = opts.ttlSeconds ?? 300;
+    const grant = {
+      room: opts.room ?? "",
+      roomList: true,
+      roomAdmin: true,
+      roomRecord: true,
+    };
+    const payload = {
+      exp: now + ttl,
+      iss: this.apiKey,
+      sub: opts.identity ?? "guardian-server",
+      nbf: now,
+      iat: now,
+      jti: `admin-${now}`,
+      name: opts.identity ?? "guardian-server",
+      identity: opts.identity ?? "guardian-server",
+      video: grant,
+      grants: { video: grant },
+    };
+    const header = { alg: "HS256", typ: "JWT" };
+    const body = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(payload))}`;
+    const sig = createHmac("sha256", this.apiSecret).update(body).digest("base64")
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return `${body}.${sig}`;
+  }
 }

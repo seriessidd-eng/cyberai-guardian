@@ -82,6 +82,17 @@ async function ensureAccessToken() {
 // listens on the same machine, so the safest advertised URL is the request's
 // host with the LiveKit port swapped in. An explicit CYBERAI_LIVEKIT_URL
 // override still wins for hosted/TLS setups.
+// The LiveKit management API always lives on the Guardian host, never on the
+// client-facing address: the server talks to it over the loopback interface.
+function livekitAdminUrl() {
+  const u = new URL(LIVEKIT_URL);
+  u.hostname = "127.0.0.1";
+  // LIVEKIT_URL is a websocket URL (ws://); the management API is plain HTTP.
+  if (u.protocol === "ws:") u.protocol = "http:";
+  else if (u.protocol === "wss:") u.protocol = "https:";
+  return u.toString().replace(/\/$/, "");
+}
+
 function clientReachableLivekitUrl(req) {
   if (process.env.CYBERAI_LIVEKIT_URL) return process.env.CYBERAI_LIVEKIT_URL;
   const livekitPort = new URL(LIVEKIT_URL).port || "7880";
@@ -320,6 +331,33 @@ const server = http.createServer(async (req, res) => {
         room: CIRCLE_ROOM,
         configured: Boolean(livekit),
       });
+    }
+    if (url.pathname === "/api/circle/participants" && req.method === "GET") {
+      // Real roster from the LiveKit server's management API, so the app
+      // shows who is actually in the room instead of guessing.
+      if (!livekit) return json(res, { ok: false, error: "livekit not configured", participants: [] });
+      try {
+        const admin = livekit.mintAdmin({ room: CIRCLE_ROOM, ttlSeconds: 60 });
+        const r = await fetch(`${livekitAdminUrl()}/twirp/livekit.RoomService/ListParticipants`, {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${admin}` },
+          body: JSON.stringify({ room: CIRCLE_ROOM }),
+        });
+        if (!r.ok) {
+          return json(res, { ok: false, error: `livekit ${r.status}`, participants: [] });
+        }
+        const data = await r.json();
+        const participants = (data.participants ?? []).map((p) => ({
+          identity: p.identity,
+          name: p.name || p.identity,
+          state: p.state ?? "",
+          tracks: (p.tracks ?? []).map((t) => t.kind).filter(Boolean),
+          joinedAt: p.joinTime ?? null,
+        }));
+        return json(res, { ok: true, room: CIRCLE_ROOM, participants });
+      } catch (err) {
+        return json(res, { ok: false, error: err.message, participants: [] });
+      }
     }
     if (url.pathname === "/api/avatar/last" && req.method === "GET") {
       const last = [...missions].reverse().find((m) => m.result);
