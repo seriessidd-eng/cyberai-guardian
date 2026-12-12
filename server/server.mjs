@@ -351,8 +351,17 @@ const server = http.createServer(async (req, res) => {
           identity: p.identity,
           name: p.name || p.identity,
           state: p.state ?? "",
-          tracks: (p.tracks ?? []).map((t) => t.kind).filter(Boolean),
-          joinedAt: p.joinTime ?? null,
+          // LiveKit reports each track's media kind in `type` (AUDIO/VIDEO)
+          // and the origin in `source` (CAMERA/MICROPHONE/SCREEN_SHARE).
+          tracks: (p.tracks ?? []).map((t) => {
+            const kind = String(t.type ?? t.kind ?? "").toUpperCase();
+            const source = String(t.source ?? "").toUpperCase();
+            const label = source && source !== "UNKNOWN"
+              ? `${kind}:${source.toLowerCase().replace("_", "-")}`
+              : kind;
+            return t.muted ? `${label} (muted)` : label;
+          }).filter(Boolean),
+          joinedAt: p.joined_at_ms ? Number(p.joined_at_ms) : (p.joined_at ? Number(p.joined_at) * 1000 : null),
         }));
         return json(res, { ok: true, room: CIRCLE_ROOM, participants });
       } catch (err) {
