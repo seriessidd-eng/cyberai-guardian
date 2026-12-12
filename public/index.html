@@ -8,6 +8,17 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E" />
   </head>
   <body>
+    <!-- ============ TOKEN GATE ============ -->
+    <div class="token-gate hidden" id="tokenGate">
+      <div class="token-card">
+        <div class="token-title">CYBERAI Guardian</div>
+        <div class="token-sub">This server requires an access token.</div>
+        <input id="tokenInput" type="password" placeholder="paste Guardian access token" autocomplete="off" />
+        <button id="tokenSubmit" class="token-submit">Unlock</button>
+        <div class="token-hint">Token lives in <code>projects/cyberai-guardian-prototype/.run/access-token.txt</code> on the Guardian host.</div>
+      </div>
+    </div>
+
     <div class="shell">
       <!-- ============ LEFT RAIL ============ -->
       <aside class="rail" id="rail">
@@ -130,8 +141,8 @@
         <section class="view hidden" id="view-circle">
           <div class="panel-head">Circle room</div>
           <p class="muted pad">
-            LiveKit-based room with humans, agent participants, screen share, and one avatar adapter. Not wired in this
-            prototype build — the room shell below is the target UX.
+            Real LiveKit room on the Guardian host — camera, mic, and screen share over WebRTC.
+            Open the room to join with your own media; other humans and agent participants appear live.
           </p>
           <div class="circle-grid">
             <div class="circle-tile"><div class="circle-avatar">🛡️</div><div class="circle-name">Guardian</div><div class="circle-role">orchestrator</div></div>
@@ -139,10 +150,11 @@
             <div class="circle-tile empty"><div class="circle-avatar">＋</div><div class="circle-name">Add participant</div><div class="circle-role">agent / human</div></div>
           </div>
           <div class="circle-actions">
-            <button class="ghost">Start screen share</button>
-            <button class="ghost">Invite agent</button>
-            <button class="ghost">Start avatar call</button>
-            <button class="ghost">Record evidence</button>
+            <a class="ghost" href="/circle.html" target="_blank" rel="noopener">▶ Open live Circle Room</a>
+            <button class="ghost" id="circleScreenBtn">Start screen share</button>
+            <button class="ghost" id="circleInviteBtn">Invite agent</button>
+            <button class="ghost" id="circleAvatarBtn">Start avatar call</button>
+            <button class="ghost" id="circleRecordBtn">Record evidence</button>
           </div>
           <div class="panel-head">Circle transcript / notes</div>
           <div class="live-feed" id="circleFeed"></div>

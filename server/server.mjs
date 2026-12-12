@@ -7,10 +7,11 @@
 import http from "node:http";
 import { readFile, stat, writeFile, mkdir } from "node:fs/promises";
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { GatewayClient } from "./gateway-client.mjs";
+import { LiveKitTokens } from "./livekit-tokens.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
@@ -24,6 +25,7 @@ const MIME = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
@@ -38,6 +40,13 @@ const RUN_DIR = path.join(__dirname, "..", ".run");
 const MISSION_LOG = path.join(RUN_DIR, "missions.json");
 const missions = [];
 const runText = new Map();
+
+// ------------------------------------------------------------------ circle room
+// LiveKit backs the Circle Room: the Android client asks this server for a
+// room-scoped access token, then joins over WebRTC. Keys stay server-side.
+const LIVEKIT_URL = process.env.CYBERAI_LIVEKIT_URL ?? "ws://127.0.0.1:7880";
+const CIRCLE_ROOM = process.env.CYBERAI_CIRCLE_ROOM ?? "cyberai-circle";
+let livekit = null;
 
 // ---------------------------------------------------------------- access token
 // The Android client reaches this server over the LAN, so every /api route
@@ -64,6 +73,30 @@ async function ensureAccessToken() {
   console.log(`[guardian] access token generated: ${accessToken}`);
   console.log("[guardian] (also stored in .run/access-token.txt, mode 0600)");
   return accessToken;
+}
+
+// Build a LiveKit WebSocket URL that the calling client can reach.
+//
+// The Guardian API may be reached through any host name/IP the operator uses
+// (localhost from the host itself, LAN IP from a phone). The media server
+// listens on the same machine, so the safest advertised URL is the request's
+// host with the LiveKit port swapped in. An explicit CYBERAI_LIVEKIT_URL
+// override still wins for hosted/TLS setups.
+function clientReachableLivekitUrl(req) {
+  if (process.env.CYBERAI_LIVEKIT_URL) return process.env.CYBERAI_LIVEKIT_URL;
+  const livekitPort = new URL(LIVEKIT_URL).port || "7880";
+  const forwardedProto = String(req.headers["x-forwarded-proto"] ?? "").split(",")[0].trim();
+  const secure = forwardedProto === "https" || String(req.headers["x-forwarded-tls"] ?? "") === "1";
+  const hostHeader = String(req.headers.host ?? "").split(",")[0].trim();
+  const hostname = hostHeader.replace(/:\d+$/, "") || "127.0.0.1";
+  // A wildcard/empty host means the client connected by IP; fall back to the
+  // configured LiveKit host in that case.
+  if (!hostname || hostname === "0.0.0.0" || hostname === "[::]") return LIVEKIT_URL;
+  return `${secure ? "wss" : "ws"}://${hostname}:${livekitPort}`;
+}
+
+function tokenFingerprint(value) {  if (!value) return "none";
+  return createHash("sha256").update(String(value)).digest("hex").slice(0, 12);
 }
 
 function tokenOk(req) {
@@ -240,11 +273,22 @@ await gateway.connect();
 console.log(`[guardian] gateway connected: ${gateway.url}`);
 await loadMissions();
 await ensureAccessToken();
+livekit = await LiveKitTokens.load();
+console.log(livekit
+  ? `[guardian] livekit tokens ready (${LIVEKIT_URL})`
+  : "[guardian] livekit not configured — Circle Room token requests will 503");
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`);
   try {
+    // Lightweight request trace (method, path, status, peer) so LAN clients
+    // can be diagnosed without guessing. No tokens or bodies are logged.
+    const trace = { method: req.method, path: url.pathname, at: Date.now() };
+    res.on("finish", () => {
+      console.log(`[http] ${trace.method} ${trace.path} -> ${res.statusCode}`);
+    });
     if (url.pathname.startsWith("/api/") && url.pathname !== "/api/ping" && !tokenOk(req)) {
+      console.log(`[http] token mismatch: expected ${tokenFingerprint(accessToken)} got ${tokenFingerprint(req.headers["x-guardian-token"])} len=${String(req.headers["x-guardian-token"] ?? "").length}`);
       return json(res, { ok: false, error: "unauthorized" }, 401);
     }
     if (url.pathname === "/api/stream") return handleStream(req, res);
@@ -262,6 +306,21 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/abort" && req.method === "POST") return handleAbort(req, res);
     if (url.pathname === "/api/approvals" && req.method === "POST") return handleApproval(req, res);
     if (url.pathname === "/api/avatar/speak" && req.method === "POST") return handleSpeak(req, res);
+    if (url.pathname === "/api/circle/token" && req.method === "POST") return handleCircleToken(req, res);
+    if (url.pathname === "/api/circle/room" && req.method === "GET") {
+      // Advertise the media server on an address the *client* can actually
+      // reach: reuse the host the client used for the Guardian API, and keep
+      // the LiveKit port. A phone hitting http://192.168.x.x:4180 must not be
+      // handed ws://127.0.0.1:7880 (which would point at the phone itself).
+      const clientWs = clientReachableLivekitUrl(req);
+      return json(res, {
+        ok: true,
+        url: clientWs.replace(/^ws/, "http").replace(/^wss/, "https"),
+        wsUrl: clientWs,
+        room: CIRCLE_ROOM,
+        configured: Boolean(livekit),
+      });
+    }
     if (url.pathname === "/api/avatar/last" && req.method === "GET") {
       const last = [...missions].reverse().find((m) => m.result);
       return json(res, { ok: true, text: last?.result ?? null, runId: last?.runId ?? null });
@@ -421,6 +480,33 @@ async function handleDelegate(req, res) {
   });
   pushEvent("mission-ack", { sessionKey, ack });
   return json(res, { ok: true, sessionKey, ack });
+}
+
+async function handleCircleToken(req, res) {
+  if (!livekit) {
+    return json(res, {
+      ok: false,
+      error: "livekit not configured",
+      hint: "run scripts/run-livekit.sh start on the Guardian host",
+    }, 503);
+  }
+  const body = await readJson(req);
+  const identity = String(body?.identity ?? "").trim();
+  if (!identity) return json(res, { ok: false, error: "identity required" }, 400);
+  const room = String(body?.room ?? CIRCLE_ROOM).trim() || CIRCLE_ROOM;
+  const token = livekit.mint(room, identity, {
+    ttlSeconds: Number(body?.ttlSeconds ?? 3600),
+    canPublish: body?.canPublish !== false,
+    canSubscribe: body?.canSubscribe !== false,
+    metadata: String(body?.metadata ?? "cyberai-guardian"),
+  });
+  return json(res, {
+    ok: true,
+    token,
+    url: LIVEKIT_URL,
+    room,
+    identity,
+  });
 }
 
 async function handleAbort(req, res) {

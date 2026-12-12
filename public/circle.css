@@ -1,0 +1,340 @@
+/* Circle Room — real LiveKit multi-party surface. */
+
+.circle-body {
+  margin: 0;
+  background: #0a0710;
+  color: #f5eef6;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.circle-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: radial-gradient(120% 80% at 20% 0%, #1d1024 0%, #0a0710 60%);
+}
+
+.circle-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid #2a1c33;
+  background: #120c1a;
+}
+
+.circle-brand {
+  font-size: 15px;
+  font-weight: 700;
+  color: #e8cfa0;
+  letter-spacing: 0.3px;
+}
+
+.circle-brand span {
+  color: #c3b2c9;
+  font-weight: 500;
+}
+
+.circle-status {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #c3b2c9;
+}
+
+.circle-status[data-kind="ok"] {
+  color: #6fd08c;
+}
+.circle-status[data-kind="bad"] {
+  color: #e2435a;
+}
+.circle-status[data-kind="busy"] {
+  color: #e8cfa0;
+}
+
+.circle-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.circle-chip {
+  font-size: 11px;
+  color: #c3b2c9;
+  border: 1px solid #3a2545;
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: #1a1024;
+}
+
+.circle-stage {
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  padding: 18px;
+}
+
+.circle-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 24px;
+}
+
+.circle-empty.hidden {
+  display: none;
+}
+
+.circle-empty-mark {
+  font-size: 52px;
+}
+
+.circle-empty-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #f5eef6;
+}
+
+.circle-empty-sub {
+  font-size: 13px;
+  color: #a896b0;
+  max-width: 460px;
+  line-height: 1.5;
+}
+
+.circle-error {
+  color: #e2435a;
+  font-size: 12px;
+  max-width: 520px;
+  min-height: 16px;
+}
+
+button.primary {
+  margin-top: 6px;
+  padding: 12px 26px;
+  border-radius: 10px;
+  border: 1px solid #6d2038;
+  background: linear-gradient(180deg, #7a2440 0%, #5c1a30 100%);
+  color: #f7e9ee;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.primary:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.circle-grid {
+  display: grid;
+  /* Two columns where there is room, so two peers fit in one phone-sized
+     viewport instead of stacking into a scroll the WebView cannot show. */
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+.circle-tile {
+  position: relative;
+  background: #150d1d;
+  border: 1px solid #2a1c33;
+  border-radius: 12px;
+  overflow: hidden;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+}
+
+.circle-media {
+  flex: 1;
+  background: #0d0812;
+  min-height: 82px;
+}
+
+.circle-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.circle-name {
+  font-size: 12px;
+  color: #f5eef6;
+  padding: 8px 10px 0;
+}
+
+.circle-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(90, 30, 55, 0.85);
+  color: #f0d8e0;
+  border: 1px solid #6d2038;
+}
+
+.circle-controls {
+  display: flex;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid #2a1c33;
+  background: #120c1a;
+  flex-wrap: wrap;
+}
+
+.ctl {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #3a2545;
+  background: #1c1226;
+  color: #f5eef6;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ctl:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ctl.off {
+  background: #2a1520;
+  color: #e2435a;
+  border-color: #6d2038;
+}
+
+.ctl.active {
+  background: #5c1a30;
+  border-color: #a33b5e;
+}
+
+.ctl.danger {
+  border-color: #6d2038;
+  color: #f0b8c4;
+}
+
+.circle-chat {
+  border-top: 1px solid #2a1c33;
+  background: #100b17;
+  padding: 10px 14px 14px;
+  max-height: 32vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.circle-chat.hidden {
+  display: none;
+}
+
+.circle-chat-head {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #8a7a92;
+}
+
+.circle-chat-log {
+  overflow-y: auto;
+  font-size: 12px;
+  color: #d8c9dd;
+  line-height: 1.6;
+}
+
+.circle-chat-row {
+  padding: 2px 0;
+}
+
+.circle-chat input {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid #3a2545;
+  background: #1a1024;
+  color: #f5eef6;
+  font-size: 13px;
+}
+
+.circle-chat input:focus {
+  outline: none;
+  border-color: #a33b5e;
+}
+
+/* token gate shared by the dashboard */
+.token-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 4, 9, 0.94);
+  backdrop-filter: blur(6px);
+}
+
+.token-gate.hidden {
+  display: none;
+}
+
+.token-card {
+  width: min(440px, 92vw);
+  background: linear-gradient(180deg, #1a1024 0%, #120c1a 100%);
+  border: 1px solid #3a2545;
+  border-radius: 16px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.token-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #e8cfa0;
+  letter-spacing: 0.4px;
+}
+
+.token-sub {
+  font-size: 13px;
+  color: #c3b2c9;
+}
+
+.token-card input {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #3a2545;
+  background: #0d0812;
+  color: #f5eef6;
+  font-size: 14px;
+}
+
+.token-card input:focus {
+  outline: none;
+  border-color: #a33b5e;
+}
+
+.token-submit {
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid #6d2038;
+  background: linear-gradient(180deg, #7a2440 0%, #5c1a30 100%);
+  color: #f7e9ee;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.token-hint {
+  font-size: 11px;
+  color: #8a7a92;
+  line-height: 1.5;
+}

@@ -28,6 +28,37 @@ const TEMPLATES = {
 
 const AMP = String.fromCharCode(38);
 
+// ---------- guardian access token ----------
+// The Guardian API requires X-Guardian-Token. The token lives in the server's
+// .run/access-token.txt (mode 0600) and is never embedded in this bundle;
+// the operator pastes it once and it is kept in localStorage for this browser.
+function guardianToken() {
+  return localStorage.getItem("guardianToken") ?? "";
+}
+
+function setGuardianToken(value) {
+  const t = String(value ?? "").trim();
+  if (t) localStorage.setItem("guardianToken", t);
+  else localStorage.removeItem("guardianToken");
+}
+
+async function apiFetch(path, options = {}) {
+  const opts = { ...options };
+  opts.headers = { ...(options.headers ?? {}) };
+  const token = guardianToken();
+  if (token) opts.headers["X-Guardian-Token"] = token;
+  if (opts.body && typeof opts.body === "string" && !opts.headers["content-type"]) {
+    opts.headers["content-type"] = "application/json";
+  }
+  const res = await fetch(path, opts);
+  if (res.status === 401) {
+    const err = new Error("unauthorized — Guardian token required");
+    err.unauthorized = true;
+    throw err;
+  }
+  return res;
+}
+
 function esc(str) {
   return String(str ?? "").replace(/[&<>"']/g, (c) => {
     if (c === "&") return AMP + "amp;";
@@ -103,7 +134,7 @@ function switchView(view) {
 // ---------- data ----------
 async function refresh() {
   try {
-    const res = await fetch("/api/state");
+    const res = await apiFetch("/api/state");
     const data = await res.json();
     if (!data.ok) throw new Error(data.error ?? "state fetch failed");
     state.gateway = data.gateway;
@@ -116,6 +147,7 @@ async function refresh() {
     render();
   } catch (err) {
     setConn("bad", "error", err.message);
+    if (err.unauthorized) showTokenGate();
   }
 }
 
@@ -159,9 +191,8 @@ async function runMission() {
   const agentId = state.selectedAgent;
   const endpoint = agentId === "main" || agentId === "fast" ? "/api/mission" : "/api/agents";
   try {
-    const res = await fetch(endpoint, {
+    const res = await apiFetch(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json" },
       body: JSON.stringify({ message, agentId }),
     });
     const data = await res.json();
@@ -235,9 +266,8 @@ async function delegate(agentId) {
   }
   btnBusy(btnFor(agentId), true);
   try {
-    const res = await fetch("/api/agents", {
+    const res = await apiFetch("/api/agents", {
       method: "POST",
-      headers: { "content-type": "application/json" },
       body: JSON.stringify({ agentId, message }),
     });
     const data = await res.json();
@@ -325,9 +355,8 @@ function renderApprovals() {
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       try {
-        await fetch("/api/approvals", {
+        await apiFetch("/api/approvals", {
           method: "POST",
-          headers: { "content-type": "application/json" },
           body: JSON.stringify({ id: btn.dataset.approval, decision: btn.dataset.decision }),
         });
         pushFeed("approval", `approval ${btn.dataset.decision}: ${btn.dataset.approval}`, "warn");
@@ -396,4 +425,36 @@ function connectStream() {
   es.onerror = () => setConn("", "reconnecting…", "");
 }
 
+// ---------- token gate ----------
+function showTokenGate() {
+  const gate = $("#tokenGate");
+  if (!gate) return;
+  gate.classList.remove("hidden");
+  const input = $("#tokenInput");
+  if (input && !input.value) input.value = guardianToken();
+  input?.focus();
+}
+
+function hideTokenGate() {
+  $("#tokenGate")?.classList.add("hidden");
+}
+
+function wireTokenGate() {
+  $("#tokenGate")?.addEventListener("click", (e) => {
+    if (e.target.id === "tokenGate") hideTokenGate();
+  });
+  $("#tokenSubmit")?.addEventListener("click", async () => {
+    const value = $("#tokenInput")?.value ?? "";
+    setGuardianToken(value);
+    hideTokenGate();
+    await refresh();
+    connectStream();
+  });
+  $("#tokenInput")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("#tokenSubmit")?.click();
+  });
+  if (!guardianToken()) showTokenGate();
+}
+
+wireTokenGate();
 boot();

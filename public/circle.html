@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Circle Room · CYBERAI Guardian</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/circle.css" />
+  </head>
+  <body class="circle-body">
+    <!-- ============ TOKEN GATE ============ -->
+    <div class="token-gate hidden" id="tokenGate">
+      <div class="token-card">
+        <div class="token-title">CYBERAI Guardian</div>
+        <div class="token-sub">This server requires an access token to join the room.</div>
+        <input id="tokenInput" type="password" placeholder="paste Guardian access token" autocomplete="off" />
+        <button id="tokenSubmit" class="token-submit">Unlock</button>
+        <div class="token-hint">Token lives in <code>projects/cyberai-guardian-prototype/.run/access-token.txt</code> on the Guardian host.</div>
+      </div>
+    </div>
+
+    <div class="circle-shell">
+      <header class="circle-top">
+        <div class="circle-top-left">
+          <div class="circle-brand">🔥 CYBERAI <span>Circle Room</span></div>
+          <div class="circle-status" id="roomStatus">idle — not connected</div>
+        </div>
+        <div class="circle-top-right">
+          <div class="circle-chip" id="roomNameChip">room —</div>
+          <button class="ghost" id="leaveBtn">Leave</button>
+          <a class="ghost" href="/" id="backBtn">Dashboard</a>
+        </div>
+      </header>
+
+      <main class="circle-stage" id="stage">
+        <div class="circle-empty" id="stageEmpty">
+          <div class="circle-empty-mark">🛡️</div>
+          <div class="circle-empty-title">Real multi-party room</div>
+          <div class="circle-empty-sub">
+            LiveKit WebRTC — camera, mic, and screen share. Join to publish your media.
+          </div>
+          <button class="primary" id="joinBtn">Join room</button>
+          <div class="circle-error" id="stageError"></div>
+        </div>
+        <div class="circle-grid" id="tileGrid"></div>
+      </main>
+
+      <footer class="circle-controls">
+        <button class="ctl" id="micBtn" disabled>🎙 Mic</button>
+        <button class="ctl" id="camBtn" disabled>📷 Cam</button>
+        <button class="ctl" id="screenBtn" disabled>🖥 Share</button>
+        <button class="ctl" id="chatBtn">💬 Chat</button>
+        <button class="ctl danger" id="leaveBtn2" disabled>Leave</button>
+      </footer>
+
+      <div class="circle-chat hidden" id="chatPanel">
+        <div class="circle-chat-head">Room messages</div>
+        <div class="circle-chat-log" id="chatLog"></div>
+        <input id="chatInput" placeholder="message the room…" autocomplete="off" />
+      </div>
+    </div>
+
+    <script type="module" src="/circle.js"></script>
+  </body>
+</html>
