@@ -372,6 +372,7 @@ const server = http.createServer(async (req, res) => {
       const last = [...missions].reverse().find((m) => m.result);
       return json(res, { ok: true, text: last?.result ?? null, runId: last?.runId ?? null });
     }
+    if (url.pathname === "/download/app.apk") return serveApk(res);
     return serveStatic(url.pathname, res);
   } catch (err) {
     json(res, { ok: false, error: err.message, details: err.details ?? null }, 500);
@@ -601,6 +602,33 @@ async function readJson(req) {
   } catch {
     return {};
   }
+}
+
+async function serveApk(res) {
+  // The APK lives in the sibling Android project on a dev host. Point
+  // CYBERAI_APK_PATH at it when the two are deployed apart.
+  const candidates = [
+    process.env.CYBERAI_APK_PATH,
+    path.join(__dirname, "..", "..", "cyberai-guardian-android", "CYBERAI-Guardian.apk"),
+  ].filter(Boolean);
+  for (const file of candidates) {
+    try {
+      const info = await stat(file);
+      if (!info.isFile()) continue;
+      const body = await readFile(file);
+      res.writeHead(200, {
+        "content-type": "application/vnd.android.package-archive",
+        "content-length": String(body.length),
+        "content-disposition": 'attachment; filename="CYBERAI-Guardian.apk"',
+        "cache-control": "no-store",
+      });
+      res.end(body);
+      return;
+    } catch {
+      // try the next candidate
+    }
+  }
+  res.writeHead(404, { "content-type": "text/plain" }).end("apk not found");
 }
 
 async function serveStatic(pathname, res) {
