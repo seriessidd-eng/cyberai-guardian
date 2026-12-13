@@ -1,0 +1,24 @@
+{
+  "name": "cyberai-guardian",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Muse-style consumer front end for the OpenClaw CYBERAI stack — missions, agent fleet, Circle Room live video, avatar calling, evidence trail and approval gates.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/server.mjs",
+    "setup": "bash scripts/setup.sh",
+    "livekit:start": "bash scripts/run-livekit.sh start",
+    "livekit:stop": "bash scripts/run-livekit.sh stop",
+    "livekit:status": "bash scripts/run-livekit.sh status",
+    "server:start": "bash scripts/run-server.sh start",
+    "server:stop": "bash scripts/run-server.sh stop",
+    "server:status": "bash scripts/run-server.sh status",
+    "smoke": "node scripts/bridge-smoke.mjs"
+  },
+  "dependencies": {
+    "livekit-client": "2.26.3"
+  }
+}

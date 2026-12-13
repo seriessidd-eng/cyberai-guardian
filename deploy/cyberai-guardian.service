@@ -1,0 +1,39 @@
+# CYBERAI Guardian — HTTP server (mission lane, fleet, Circle Room, evidence)
+#
+#   sudo cp deploy/cyberai-guardian.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now cyberai-guardian
+#
+# The OpenClaw Gateway token is resolved at runtime by server/gateway-client.mjs
+# from $OPENCLAW_GATEWAY_TOKEN or ~/.openclaw/{gateway.systemd.env,.env}, so it
+# is deliberately NOT stored in this unit or in EnvironmentFile.
+
+[Unit]
+Description=CYBERAI Guardian server
+Documentation=https://github.com/seriessidd-eng/cyberai-guardian
+After=network-online.target cyberai-guardian-livekit.service
+Wants=network-online.target
+Requires=cyberai-guardian-livekit.service
+
+[Service]
+Type=simple
+User=cyberai
+WorkingDirectory=/opt/cyberai-guardian
+EnvironmentFile=-/opt/cyberai-guardian/.env
+Environment=CYBERAI_GUARDIAN_HOST=0.0.0.0
+Environment=CYBERAI_GUARDIAN_PORT=4180
+Environment=CYBERAI_LIVEKIT_URL=ws://127.0.0.1:7880
+ExecStart=/usr/bin/node server/server.mjs
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/opt/cyberai-guardian/.run
+
+[Install]
+WantedBy=multi-user.target

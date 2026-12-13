@@ -5,6 +5,8 @@ artifacts/views/
 
 # Runtime state and secrets — never commit these.
 .run/
+.env
 vendor/livekit-server/
 public/vendor/livekit-client.esm.mjs
 node_modules/
+package-lock.json
